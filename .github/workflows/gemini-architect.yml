@@ -1,1 +1,146 @@
+name: Gemini Cloud Architect
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  ai-build:
+    if: contains(github.event.issue.title, '[AI]') || contains(github.event.issue.labels.*.name, 'ai-task')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          pip install google-genai
+
+      - name: Run Gemini Code Generator
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          python - << 'EOF'
+          import os
+          import json
+          from google import genai
+          from google.genai import types
+
+          api_key = os.environ.get("GEMINI_API_KEY")
+          if not api_key:
+              raise ValueError("GEMINI_API_KEY is missing.")
+
+          client = genai.Client(api_key=api_key)
+
+          context = ""
+          if os.path.exists("AGENTS.md"):
+              with open("AGENTS.md", "r", encoding="utf-8") as f:
+                  context = f.read()
+
+          file_list = []
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [d for d in dirs if d not in [".git", ".github", "__pycache__", "venv", "node_modules"]]
+              for file in files:
+                  file_list.append(os.path.join(root, file))
+          file_tree_str = "\n".join(file_list[:100])
+
+          prompt = f"""
+          你是一個專業軟體架構師。請依據專案規範與現有結構，實作 Issue 中的需求。
+
+          【專案規範 AGENTS.md】
+          {context}
+
+          【現有檔案結構】
+          {file_tree_str}
+
+          【Issue 需求標題】
+          {os.environ.get('ISSUE_TITLE')}
+
+          【Issue 需求內容】
+          {os.environ.get('ISSUE_BODY')}
+
+          請輸出結構化 JSON，格式必須完全符合：
+          {{
+            "summary": "本次修改的架構說明與測試驗證方式",
+            "files": [
+              {{
+                "path": "相對路徑/檔名.副檔名",
+                "content": "檔案完整代碼內容"
+              }}
+            ]
+          }}
+          """
+
+          response = client.models.generate_content(
+              model="gemini-2.5-pro",
+              contents=prompt,
+              config=types.GenerateContentConfig(
+                  response_mime_type="application/json",
+                  temperature=0.2
+              )
+          )
+
+          result = json.loads(response.text)
+
+          for item in result.get("files", []):
+              fpath = item.get("path")
+              content = item.get("content")
+              if fpath and content is not None:
+                  dir_name = os.path.dirname(fpath)
+                  if dir_name:
+                      os.makedirs(dir_name, exist_ok=True)
+                  with open(fpath, "w", encoding="utf-8") as f:
+                      f.write(content)
+
+          with open("pr_summary.txt", "w", encoding="utf-8") as f:
+              f.write(result.get("summary", "Gemini 自動生成代碼。"))
+          EOF
+
+      - name: Commit and Create Draft PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          git config --global user.name "gemini-architect[bot]"
+          git config --global user.email "gemini-architect[bot]@users.noreply.github.com"
+
+          BRANCH_NAME="feat/issue-${ISSUE_NUM}"
+          git checkout -b "$BRANCH_NAME"
+          git add .
+          git commit -m "feat: auto-implemented by Gemini for Issue #${ISSUE_NUM}"
+          git push origin "$BRANCH_NAME" --force
+
+          PR_BODY=$(cat pr_summary.txt)
+          gh pr create \
+            --draft \
+            --title "feat: 實作 Issue #${ISSUE_NUM} (${ISSUE_TITLE})" \
+            --body "$PR_BODY"$'\n\nCloses #'${ISSUE_NUM} \
+            --head "$BRANCH_NAME" \
+            --base main || gh pr create --draft --title "feat: 實作 Issue #${ISSUE_NUM} (${ISSUE_TITLE})" --body "$PR_BODY" --head "$BRANCH_NAME" --base master
+
+      - name: Comment on Issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment $ISSUE_NUM --body "🚀 **Gemini 雲端架構師已完成實作！**
+
+          已自動建立對應的 **Draft PR**，請點擊倉庫的 **Pull requests** 標籤頁檢視程式碼變更。"
 
