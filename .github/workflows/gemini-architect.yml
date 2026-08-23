@@ -88,7 +88,7 @@ jobs:
           """
 
           response = client.models.generate_content(
-              model="gemini-2.5-pro",
+              model="gemini-3.1-pro-preview",
               contents=prompt,
               config=types.GenerateContentConfig(
                   response_mime_type="application/json",
@@ -143,4 +143,3 @@ jobs:
           gh issue comment $ISSUE_NUM --body "🚀 **Gemini 雲端架構師已完成實作！**
 
           已自動建立對應的 **Draft PR**，請點擊倉庫的 **Pull requests** 標籤頁檢視程式碼變更。"
-
