@@ -1,148 +1,119 @@
-class TicTacToe:
-    """
-    實作經典圈圈叉叉（Tic-Tac-Toe）遊戲的核心邏輯。
+"""
+井字遊戲的核心邏輯實作。
+"""
 
-    棋盤為 3x3 網格，玩家使用 'X' 或 'O' 標記。
+class TicTacToeGame:
     """
-
-    BOARD_SIZE: int = 3
-    EMPTY_CELL: str = ' '
-    PLAYER_X: str = 'X'
-    PLAYER_O: str = 'O'
+    井字遊戲的遊戲邏輯類別。
+    管理棋盤狀態、玩家輪替、落子、勝負判斷及和局判斷。
+    """
 
     def __init__(self) -> None:
         """
-        初始化 TicTacToe 遊戲。
-
-        建立一個 3x3 的空白棋盤。
+        初始化井字遊戲。
+        建立一個空的 3x3 棋盤，設定起始玩家為 'X'，並清除勝者狀態。
         """
-        self._board: list[list[str]] = [[self.EMPTY_CELL for _ in range(self.BOARD_SIZE)] for _ in range(self.BOARD_SIZE)]
+        self.board: list[list[str]] = [['' for _ in range(3)] for _ in range(3)]
+        self.current_player: str = 'X'
+        self.winner: str | None = None # None: 遊戲進行中, 'X'/'O': 玩家獲勝, 'Draw': 和局
 
-    def make_move(self, row: int, col: int, player: str) -> bool:
+    def make_move(self, row: int, col: int) -> bool:
         """
-        在指定座標放置玩家標記。
+        在指定位置進行落子。
 
         Args:
-            row (int): 棋盤的行索引 (0-2)。
-            col (int): 棋盤的列索引 (0-2)。
-            player (str): 玩家標記 ('X' 或 'O')。
+            row (int): 落子的行索引 (0-2)。
+            col (int): 落子的列索引 (0-2)。
 
         Returns:
-            bool: 如果落子成功則回傳 True。
+            bool: 如果落子成功則返回 True，否則返回 False (例如，位置已被佔用)。
 
         Raises:
-            IndexError: 如果座標 (row, col) 超出棋盤範圍 (0-2)。
-            ValueError: 如果該格已被佔用，或玩家標記無效。
+            ValueError: 如果行或列索引超出有效範圍 (0-2)。
         """
-        if not (0 <= row < self.BOARD_SIZE and 0 <= col < self.BOARD_SIZE):
-            raise IndexError(f"座標 ({row}, {col}) 超出棋盤範圍 (0-{self.BOARD_SIZE-1})。")
+        if not (0 <= row < 3 and 0 <= col < 3):
+            raise ValueError("Row and column must be between 0 and 2.")
 
-        if player not in (self.PLAYER_X, self.PLAYER_O):
-            raise ValueError(f"無效的玩家標記 '{player}'。玩家標記必須是 '{self.PLAYER_X}' 或 '{self.PLAYER_O}'。")
+        if self.board[row][col] != '':
+            return False # 位置已被佔用
 
-        if self._board[row][col] != self.EMPTY_CELL:
-            raise ValueError(f"座標 ({row}, {col}) 已被佔用。")
+        if self.winner is not None:
+            return False # 遊戲已結束
 
-        self._board[row][col] = player
+        self.board[row][col] = self.current_player
+        self._check_game_status()
+
+        if self.winner is None: # 只有在遊戲尚未結束時才切換玩家
+            self._switch_player()
         return True
 
-    def _check_line(self, line: list[str]) -> str | None:
+    def _check_game_status(self) -> None:
         """
-        檢查一條線（行、列或對角線）是否有贏家。
+        檢查當前遊戲狀態，判斷是否有贏家或是否為和局。
+        如果發現贏家，則設定 self.winner 為該玩家。
+        如果棋盤已滿且無贏家，則設定 self.winner 為 'Draw'。
+        """
+        if self._check_winner():
+            self.winner = self.current_player
+        elif self.is_board_full():
+            self.winner = 'Draw'
 
-        Args:
-            line (list[str]): 包含三個單元的列表。
+    def _check_winner(self) -> bool:
+        """
+        檢查當前棋盤是否有玩家連成一線獲勝。
 
         Returns:
-            str | None: 如果有贏家則回傳贏家標記 ('X' 或 'O')，否則回傳 None。
+            bool: 如果有玩家獲勝則返回 True，否則返回 False。
         """
-        if line[0] != self.EMPTY_CELL and line[0] == line[1] == line[2]:
-            return line[0]
-        return None
-
-    def check_winner(self) -> str | None:
-        """
-        檢查棋盤上是否有贏家。
-
-        檢查所有橫排、直排和兩條對角線。
-
-        Returns:
-            str | None: 如果有贏家則回傳贏家標記 ('X' 或 'O')，否則回傳 None。
-        """
-        # 檢查橫排
-        for row in self._board:
-            winner = self._check_line(row)
-            if winner:
-                return winner
-
-        # 檢查直排
-        for col_idx in range(self.BOARD_SIZE):
-            column = [self._board[row_idx][col_idx] for row_idx in range(self.BOARD_SIZE)]
-            winner = self._check_line(column)
-            if winner:
-                return winner
-
-        # 檢查主對角線 (從左上到右下)
-        main_diagonal = [self._board[i][i] for i in range(self.BOARD_SIZE)]
-        winner = self._check_line(main_diagonal)
-        if winner:
-                return winner
-
-        # 檢查副對角線 (從右上到左下)
-        anti_diagonal = [self._board[i][self.BOARD_SIZE - 1 - i] for i in range(self.BOARD_SIZE)]
-        winner = self._check_line(anti_diagonal)
-        if winner:
-                return winner
-
-        return None
+        player = self.current_player
+        # 檢查行
+        for i in range(3):
+            if all(self.board[i][j] == player for j in range(3)):
+                return True
+        # 檢查列
+        for j in range(3):
+            if all(self.board[i][j] == player for i in range(3)):
+                return True
+        # 檢查主對角線
+        if all(self.board[i][i] == player for i in range(3)):
+            return True
+        # 檢查副對角線
+        if all(self.board[i][2 - i] == player for i in range(3)):
+            return True
+        return False
 
     def is_board_full(self) -> bool:
         """
-        檢查棋盤是否已下滿。
+        檢查棋盤是否已滿。
 
         Returns:
-            bool: 如果棋盤已滿則回傳 True，否則回傳 False。
+            bool: 如果棋盤所有格子都已被佔用則返回 True，否則返回 False。
         """
-        for row in self._board:
-            if self.EMPTY_CELL in row:
+        for row in self.board:
+            if '' in row:
                 return False
         return True
 
-    def is_game_over(self) -> tuple[bool, str | None]:
+    def is_draw(self) -> bool:
         """
-        判斷遊戲是否結束。
-
-        遊戲結束的條件是：有玩家獲勝，或者棋盤已滿（和局）。
+        判斷當前遊戲是否為和局。
 
         Returns:
-            tuple[bool, str | None]: 一個元組，第一個元素表示遊戲是否結束 (True/False)，
-                                     第二個元素表示獲勝者標記 ('X'/'O')，如果和局或遊戲未結束則為 None。
+            bool: 如果棋盤已滿且無人獲勝則返回 True，否則返回 False。
         """
-        winner = self.check_winner()
-        if winner:
-            return True, winner
-        if self.is_board_full():
-            return True, None  # 和局
-        return False, None
+        return self.is_board_full() and not self._check_winner()
 
-    def reset(self) -> None:
+    def reset_game(self) -> None:
         """
-        清空棋盤，重設遊戲到初始狀態。
+        重置遊戲到初始狀態。
+        清空棋盤，將當前玩家設為 'X'，並清除勝者狀態。
         """
-        self._board = [[self.EMPTY_CELL for _ in range(self.BOARD_SIZE)] for _ in range(self.BOARD_SIZE)]
+        self.board = [['' for _ in range(3)] for _ in range(3)]
+        self.current_player = 'X'
+        self.winner = None
 
-    def render_board(self) -> str:
+    def _switch_player(self) -> None:
         """
-        回傳排版美觀的 ASCII 文字棋盤字串。
-
-        方便在終端機顯示遊戲狀態。
-
-        Returns:
-            str: 格式化的棋盤字串。
+        切換當前玩家。
         """
-        board_str_lines: list[str] = []
-        for i, row in enumerate(self._board):
-            board_str_lines.append(f" {row[0]} | {row[1]} | {row[2]} ")
-            if i < self.BOARD_SIZE - 1:
-                board_str_lines.append("---+---+---")
-        return "\n".join(board_str_lines)
+        self.current_player = 'O' if self.current_player == 'X' else 'X'
