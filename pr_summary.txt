@@ -1,19 +1,17 @@
-本次實作依據專案規範，建立了字串處理工具模組 `src/string_utils.py`，並為其撰寫了完整的單元測試 `tests/test_string_utils.py`。
+本次實作依據專案規範 AGENTS.md，全新重構了核心計算機模組 `src/calculator.py` 及其單元測試 `tests/test_calculator.py`。
 
-**架構說明：**
-1.  **`src/string_utils.py`**：
-    *   `to_snake_case` 函式：使用正則表達式 `re` 模組，分兩階段處理駝峰命名轉換為蛇形命名，確保能正確處理 `CamelCase`、`HTTPRequest`、`IDontKnow` 等多種情況。函式包含型別標記 (Type Hints) 與詳細 Docstring。
-    *   `is_valid_email` 函式：使用正則表達式 `re` 模組來驗證 Email 格式。所選用的正則表達式旨在涵蓋大多數標準且常見的 Email 格式，同時避免過於嚴苛或過於寬鬆。函式包含型別標記與詳細 Docstring。
-    *   `mask_phone_number` 函式：檢查輸入是否為 10 碼純數字字串。若符合，則將中間三碼替換為 `***`；若不符合，則原樣返回輸入字串，以確保函式的健壯性。函式包含型別標記與詳細 Docstring。
+在 `src/calculator.py` 中，建立了 `Calculator` 類別，並實作了 `add`, `subtract`, `multiply`, `divide` 四個基本運算方法。所有方法均嚴格遵循以下規範：
+1. **型別標記**：所有參數與回傳值皆提供完整的靜態型別提示 (Python 3.11+ 的 `|` 語法)。
+2. **文件與註解**：模組、類別及方法皆包含完整的繁體中文 Google Style Docstring，詳細說明功能、參數、回傳值及可能引發的例外。
+3. **防禦性程式設計**：
+   - 針對所有運算方法，加入輸入參數的型別檢查，確保輸入為 `int` 或 `float`，否則拋出 `TypeError`。
+   - `divide` 方法特別針對除數為零的情況進行檢查，並拋出 `ZeroDivisionError`。
 
-2.  **`tests/test_string_utils.py`**：
-    *   使用 Python 內建的 `unittest` 框架進行單元測試。
-    *   為每個實作的函式 (`to_snake_case`, `is_valid_email`, `mask_phone_number`) 建立獨立的測試方法。
-    *   測試案例涵蓋了正常輸入、邊界條件（如空字串、單詞、全大寫/小寫）以及各種預期的例外情況（如不符合格式的 Email 或手機號碼），以確保模組的穩定性和正確性。
-
-**測試驗證方式：**
-1.  確保專案根目錄下有 `src` 和 `tests` 資料夾。
-2.  將提供的 `string_utils.py` 放置於 `src/` 目錄。
-3.  將提供的 `test_string_utils.py` 放置於 `tests/` 目錄。
-4.  在專案根目錄下執行測試命令：`python -m unittest discover tests`。
-5.  預期所有測試案例均能成功通過，無任何失敗或錯誤。
+在 `tests/test_calculator.py` 中，採用 `pytest` 框架，為 `Calculator` 類別的每個方法撰寫了全面的單元測試。測試案例涵蓋：
+1. **正常功能測試**：整數與浮點數的加、減、乘、除運算。
+2. **邊界條件與極端值測試**：包含大數值運算。
+3. **異常與錯誤流程測試**：
+   - 驗證 `divide` 方法在除數為零時是否正確拋出 `ZeroDivisionError`。
+   - 驗證所有方法在接收到非數值型別輸入時是否正確拋出 `TypeError`。
+測試檔案與函式命名均遵循 `tests/test_<模組名稱>.py` 和 `test_<函式名稱>_<測試情境>()` 的規範。
+所有代碼均為百分之百完整可執行，無任何省略或待辦事項。
