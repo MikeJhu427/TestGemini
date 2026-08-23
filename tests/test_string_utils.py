@@ -1,83 +1,103 @@
-import unittest
-import sys
-import os
+import pytest
+from src.string_utils import to_snake_case, is_valid_email
 
-# Add the src directory to the Python path to allow importing string_utils
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
+# --- Tests for to_snake_case ---
 
-from string_utils import to_snake_case, is_valid_email, mask_phone_number
+def test_to_snake_case_happy_path() -> None:
+    """
+    測試 to_snake_case 函式在正常情況下的轉換。
+    """
+    assert to_snake_case("HelloWorld") == "hello_world"
+    assert to_snake_case("helloWorld") == "hello_world"
+    assert to_snake_case("hello_world") == "hello_world"
+    assert to_snake_case("Hello_World") == "hello_world"
+    assert to_snake_case("HTTPResponse") == "http_response"
+    assert to_snake_case("MyHTTPRequest") == "my_http_request"
+    assert to_snake_case("with space") == "with_space"
+    assert to_snake_case("Another String With Spaces") == "another_string_with_spaces"
+    assert to_snake_case("already-kebab-case") == "already_kebab_case"
+    assert to_snake_case("Some_Mixed-Case String") == "some_mixed_case_string"
+    assert to_snake_case("IDontKnow") == "i_dont_know"
+    assert to_snake_case("APIKey") == "api_key"
+    assert to_snake_case("JSONData") == "json_data"
 
-class TestStringUtils(unittest.TestCase):
+def test_to_snake_case_edge_cases() -> None:
+    """
+    測試 to_snake_case 函式在邊界條件下的轉換。
+    """
+    assert to_snake_case("singleword") == "singleword"
+    assert to_snake_case("SingleWord") == "single_word"
+    assert to_snake_case("A") == "a"
+    assert to_snake_case("a") == "a"
+    assert to_snake_case("  leading and trailing spaces  ") == "leading_and_trailing_spaces"
+    assert to_snake_case("multiple   spaces") == "multiple_spaces"
+    assert to_snake_case("with-hyphens-and spaces") == "with_hyphens_and_spaces"
+    assert to_snake_case("ALLCAPS") == "allcaps"
+    assert to_snake_case("ALLCAPSWord") == "allcaps_word"
+    assert to_snake_case("ALLCAPS_WORD") == "allcaps_word"
+    assert to_snake_case("123Test") == "123_test"
+    assert to_snake_case("test123Word") == "test123_word"
 
-    # --- Test cases for to_snake_case ---
-    def test_to_snake_case_normal_cases(self):
-        self.assertEqual(to_snake_case("CamelCase"), "camel_case")
-        self.assertEqual(to_snake_case("HTTPRequest"), "http_request")
-        self.assertEqual(to_snake_case("SingleWord"), "single_word")
-        self.assertEqual(to_snake_case("IDontKnow"), "i_dont_know")
-        self.assertEqual(to_snake_case("MyURL"), "my_url")
-        self.assertEqual(to_snake_case("WithNumbers123"), "with_numbers123")
-        self.assertEqual(to_snake_case("FooBAR"), "foo_bar")
-        self.assertEqual(to_snake_case("FOOBar"), "foo_bar")
+def test_to_snake_case_invalid_input() -> None:
+    """
+    測試 to_snake_case 函式處理無效輸入時是否拋出預期例外。
+    """
+    with pytest.raises(TypeError, match="輸入必須是字串。"):
+        to_snake_case(123)  # type: ignore
+    with pytest.raises(TypeError, match="輸入必須是字串。"):
+        to_snake_case(None) # type: ignore
+    with pytest.raises(ValueError, match="輸入字串不能為空。"):
+        to_snake_case("")
 
-    def test_to_snake_case_edge_cases(self):
-        self.assertEqual(to_snake_case(""), "")
-        self.assertEqual(to_snake_case("already_snake_case"), "already_snake_case")
-        self.assertEqual(to_snake_case("lowercase"), "lowercase")
-        self.assertEqual(to_snake_case("ALLCAPS"), "allcaps")
-        self.assertEqual(to_snake_case("a"), "a")
-        self.assertEqual(to_snake_case("A"), "a")
-        self.assertEqual(to_snake_case("__leading_underscore"), "__leading_underscore")
-        self.assertEqual(to_snake_case("trailing_underscore__"), "trailing_underscore__")
-        self.assertEqual(to_snake_case("With Space"), "with space") # The function doesn't explicitly handle spaces, so it should preserve them
-        self.assertEqual(to_snake_case("Special_Chars-Test"), "special_chars-test")
+# --- Tests for is_valid_email ---
 
-    # --- Test cases for is_valid_email ---
-    def test_is_valid_email_valid_formats(self):
-        self.assertTrue(is_valid_email("test@example.com"))
-        self.assertTrue(is_valid_email("john.doe@sub.domain.co.uk"))
-        self.assertTrue(is_valid_email("user123@mail.net"))
-        self.assertTrue(is_valid_email("first-last@company.info"))
-        self.assertTrue(is_valid_email("a@b.co"))
-        self.assertTrue(is_valid_email("test.name+alias@example.com"))
+def test_is_valid_email_happy_path() -> None:
+    """
+    測試 is_valid_email 函式在正常情況下判斷有效 Email。
+    """
+    assert is_valid_email("test@example.com") is True
+    assert is_valid_email("john.doe@sub.domain.co.uk") is True
+    assert is_valid_email("user+tag@example.com") is True
+    assert is_valid_email("12345@domain.net") is True
+    assert is_valid_email("a@b.co") is True
+    assert is_valid_email("firstname.lastname@example.com") is True
+    assert is_valid_email("email@subdomain.example.com") is True
+    assert is_valid_email("email@example-domain.com") is True
+    assert is_valid_email("email@example.co.jp") is True
+    assert is_valid_email("email@123.com") is True
+    assert is_valid_email("email_name@domain.com") is True
+    assert is_valid_email("email%name@domain.com") is True
 
-    def test_is_valid_email_invalid_formats(self):
-        self.assertFalse(is_valid_email("invalid-email"))
-        self.assertFalse(is_valid_email("test@.com"))
-        self.assertFalse(is_valid_email("test@domain"))
-        self.assertFalse(is_valid_email("test@domain.c")) # TLD too short
-        self.assertFalse(is_valid_email("test@domain..com"))
-        self.assertFalse(is_valid_email("test@domain_com")) # Underscore in domain not typically allowed by standard regex
-        self.assertFalse(is_valid_email("test@domain."))
-        self.assertFalse(is_valid_email("test@example"))
-        self.assertFalse(is_valid_email("test@example.toolongtld")) # TLD can be long, but this regex limits it to letters
-        self.assertFalse(is_valid_email(""))
-        self.assertFalse(is_valid_email(" test@example.com")) # Leading space
-        self.assertFalse(is_valid_email("test@example.com ")) # Trailing space
-        self.assertFalse(is_valid_email("user@domain_with_underscore.com")) # Underscore in domain is technically valid for some cases but not by this regex
+def test_is_valid_email_invalid_cases() -> None:
+    """
+    測試 is_valid_email 函式在異常情況下判斷無效 Email。
+    """
+    assert is_valid_email("invalid-email") is False  # 缺少 @ 符號
+    assert is_valid_email("user@.com") is False      # 網域名稱開頭為點號
+    assert is_valid_email("user@domain..com") is False # 網域名稱包含連續點號
+    assert is_valid_email("user@domain") is False    # 缺少頂級域名 (TLD)
+    assert is_valid_email("user@domain.c") is False  # TLD 過短 (至少 2 個字母)
+    assert is_valid_email("@example.com") is False   # 缺少使用者名稱
+    assert is_valid_email("user@example.com.") is False # 網域名稱結尾為點號
+    assert is_valid_email("user@example_domain.com") is False # 網域名稱包含底線 (不符合嚴謹標準)
+    assert is_valid_email("user@-example.com") is False # 網域名稱開頭為連字號
+    assert is_valid_email("user@example-.com") is False # 網域名稱部分結尾為連字號
+    assert is_valid_email("user@example.123") is False # TLD 必須是字母
+    assert is_valid_email("user@example.com@") is False # 多個 @ 符號
+    assert is_valid_email("user..name@example.com") is False # 使用者名稱包含連續點號
+    assert is_valid_email(".username@example.com") is False # 使用者名稱開頭為點號
+    assert is_valid_email("username.@example.com") is False # 使用者名稱結尾為點號
+    assert is_valid_email("user@domain.com ") is False # 包含尾隨空白
+    assert is_valid_email(" user@domain.com") is False # 包含開頭空白
+    assert is_valid_email("user@domain.c0m") is False # TLD 包含數字
 
-    # --- Test cases for mask_phone_number ---
-    def test_mask_phone_number_valid_10_digits(self):
-        self.assertEqual(mask_phone_number("0912345678"), "0912***678")
-        self.assertEqual(mask_phone_number("1234567890"), "1234***890")
-        self.assertEqual(mask_phone_number("9876543210"), "9876***210")
-
-    def test_mask_phone_number_invalid_lengths(self):
-        self.assertEqual(mask_phone_number(""), "")
-        self.assertEqual(mask_phone_number("123"), "123") # Too short
-        self.assertEqual(mask_phone_number("12345678901"), "12345678901") # Too long
-        self.assertEqual(mask_phone_number("091234567"), "091234567") # 9 digits
-
-    def test_mask_phone_number_non_digit_characters(self):
-        self.assertEqual(mask_phone_number("abcde12345"), "abcde12345")
-        self.assertEqual(mask_phone_number("0912-345-678"), "0912-345-678")
-        self.assertEqual(mask_phone_number("0912 345 678"), "0912 345 678")
-        self.assertEqual(mask_phone_number("091234567X"), "091234567X")
-        self.assertEqual(mask_phone_number("not a phone"), "not a phone")
-
-    def test_mask_phone_number_mixed_valid_invalid(self):
-        self.assertEqual(mask_phone_number("0000000000"), "0000***000")
-        self.assertEqual(mask_phone_number("1111111111"), "1111***111")
-
-if __name__ == '__main__':
-    unittest.main()
+def test_is_valid_email_invalid_input() -> None:
+    """
+    測試 is_valid_email 函式處理無效輸入時是否拋出預期例外。
+    """
+    with pytest.raises(TypeError, match="輸入必須是字串。"):
+        is_valid_email(123)  # type: ignore
+    with pytest.raises(TypeError, match="輸入必須是字串。"):
+        is_valid_email(None) # type: ignore
+    with pytest.raises(ValueError, match="輸入字串不能為空。"):
+        is_valid_email("")

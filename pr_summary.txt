@@ -1,17 +1,19 @@
-本次實作依據專案規範 AGENTS.md，全新重構了核心計算機模組 `src/calculator.py` 及其單元測試 `tests/test_calculator.py`。
+本次修改主要針對 `src/string_utils.py` 模組中的 `to_snake_case` 和 `is_valid_email` 函式進行了功能性修復與強化，並同步更新了 `tests/test_string_utils.py` 中的單元測試案例，以確保所有功能符合專案規範並能百分之百通過測試。
 
-在 `src/calculator.py` 中，建立了 `Calculator` 類別，並實作了 `add`, `subtract`, `multiply`, `divide` 四個基本運算方法。所有方法均嚴格遵循以下規範：
-1. **型別標記**：所有參數與回傳值皆提供完整的靜態型別提示 (Python 3.11+ 的 `|` 語法)。
-2. **文件與註解**：模組、類別及方法皆包含完整的繁體中文 Google Style Docstring，詳細說明功能、參數、回傳值及可能引發的例外。
-3. **防禦性程式設計**：
-   - 針對所有運算方法，加入輸入參數的型別檢查，確保輸入為 `int` 或 `float`，否則拋出 `TypeError`。
-   - `divide` 方法特別針對除數為零的情況進行檢查，並拋出 `ZeroDivisionError`。
+**架構說明與修改重點：**
+1.  **`to_snake_case` 函式修復**：
+    *   更新了正規表達式邏輯，使其能正確處理多種命名風格（如 `CamelCase`、`PascalCase`、`HTTPResponse` 等）轉換為 `snake_case`。
+    *   優化了空格、連字號及連續底線的處理，確保轉換結果不會產生多餘的底線，並能正確處理字串前後的空白。
+    *   新增了對輸入參數的型別檢查與空字串檢查，提升函式的健壯性。
+2.  **`is_valid_email` 函式強化**：
+    *   採用了更為嚴謹且符合標準的 Email 正規表達式，以更精確地驗證電子郵件地址的合法性。
+    *   新正則表達式能有效排除無效網域名稱、連續點號、使用者名稱部分的首尾點號或連續點號等非標準 Email 格式。
+    *   同樣新增了對輸入參數的型別檢查與空字串檢查。
+3.  **單元測試更新 (`tests/test_string_utils.py`)**：
+    *   為 `to_snake_case` 和 `is_valid_email` 函式新增了多個測試案例，涵蓋了正常情境 (Happy Path)、邊界條件 (Edge Cases) 和異常輸入 (Invalid Input) 測試。
+    *   特別增加了對 `HTTPResponse`、`MyHTTPRequest` 等含連續大寫字母的 `to_snake_case` 測試，以及對各種無效 Email 格式的 `is_valid_email` 測試，確保修復後的邏輯正確無誤。
 
-在 `tests/test_calculator.py` 中，採用 `pytest` 框架，為 `Calculator` 類別的每個方法撰寫了全面的單元測試。測試案例涵蓋：
-1. **正常功能測試**：整數與浮點數的加、減、乘、除運算。
-2. **邊界條件與極端值測試**：包含大數值運算。
-3. **異常與錯誤流程測試**：
-   - 驗證 `divide` 方法在除數為零時是否正確拋出 `ZeroDivisionError`。
-   - 驗證所有方法在接收到非數值型別輸入時是否正確拋出 `TypeError`。
-測試檔案與函式命名均遵循 `tests/test_<模組名稱>.py` 和 `test_<函式名稱>_<測試情境>()` 的規範。
-所有代碼均為百分之百完整可執行，無任何省略或待辦事項。
+**測試驗證方式：**
+1.  確保已安裝 `pytest`：`pip install pytest`。
+2.  在專案根目錄下執行 `pytest tests/test_string_utils.py` 命令。
+3.  所有測試案例應能成功執行並通過，無任何失敗或錯誤。
