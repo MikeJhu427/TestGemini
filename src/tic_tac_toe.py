@@ -1,119 +1,199 @@
-"""
-井字遊戲的核心邏輯實作。
-"""
+from typing import Optional, List, Tuple
 
-class TicTacToeGame:
+class TicTacToe:
     """
-    井字遊戲的遊戲邏輯類別。
-    管理棋盤狀態、玩家輪替、落子、勝負判斷及和局判斷。
+    圈圈叉叉遊戲的核心邏輯類別。
+
+    負責管理遊戲板狀態、玩家移動、勝負判斷以及電腦玩家的 Minimax 決策。
     """
 
     def __init__(self) -> None:
         """
-        初始化井字遊戲。
-        建立一個空的 3x3 棋盤，設定起始玩家為 'X'，並清除勝者狀態。
+        初始化遊戲板和當前玩家。
         """
-        self.board: list[list[str]] = [['' for _ in range(3)] for _ in range(3)]
+        self.board: List[List[str]] = [[' ' for _ in range(3)] for _ in range(3)]
         self.current_player: str = 'X'
-        self.winner: str | None = None # None: 遊戲進行中, 'X'/'O': 玩家獲勝, 'Draw': 和局
 
-    def make_move(self, row: int, col: int) -> bool:
+    def reset_game(self) -> None:
         """
-        在指定位置進行落子。
+        重置遊戲板至初始狀態，並將當前玩家設為 'X'。
+        """
+        self.board = [[' ' for _ in range(3)] for _ in range(3)]
+        self.current_player = 'X'
+
+    def make_move(self, row: int, col: int, player: str) -> bool:
+        """
+        在指定位置落子。
 
         Args:
             row (int): 落子的行索引 (0-2)。
             col (int): 落子的列索引 (0-2)。
+            player (str): 落子的玩家標誌 ('X' 或 'O')。
 
         Returns:
-            bool: 如果落子成功則返回 True，否則返回 False (例如，位置已被佔用)。
+            bool: 如果落子成功則返回 True，否則返回 False (例如：位置無效或已被佔用)。
 
         Raises:
-            ValueError: 如果行或列索引超出有效範圍 (0-2)。
+            ValueError: 如果行或列索引超出範圍。
+            TypeError: 如果 player 不是 'X' 或 'O'。
         """
         if not (0 <= row < 3 and 0 <= col < 3):
-            raise ValueError("Row and column must be between 0 and 2.")
+            raise ValueError("行或列索引超出範圍 (0-2)。")
+        if player not in ['X', 'O']:
+            raise TypeError("玩家標誌必須是 'X' 或 'O'。")
 
-        if self.board[row][col] != '':
-            return False # 位置已被佔用
-
-        if self.winner is not None:
-            return False # 遊戲已結束
-
-        self.board[row][col] = self.current_player
-        self._check_game_status()
-
-        if self.winner is None: # 只有在遊戲尚未結束時才切換玩家
-            self._switch_player()
-        return True
-
-    def _check_game_status(self) -> None:
-        """
-        檢查當前遊戲狀態，判斷是否有贏家或是否為和局。
-        如果發現贏家，則設定 self.winner 為該玩家。
-        如果棋盤已滿且無贏家，則設定 self.winner 為 'Draw'。
-        """
-        if self._check_winner():
-            self.winner = self.current_player
-        elif self.is_board_full():
-            self.winner = 'Draw'
-
-    def _check_winner(self) -> bool:
-        """
-        檢查當前棋盤是否有玩家連成一線獲勝。
-
-        Returns:
-            bool: 如果有玩家獲勝則返回 True，否則返回 False。
-        """
-        player = self.current_player
-        # 檢查行
-        for i in range(3):
-            if all(self.board[i][j] == player for j in range(3)):
-                return True
-        # 檢查列
-        for j in range(3):
-            if all(self.board[i][j] == player for i in range(3)):
-                return True
-        # 檢查主對角線
-        if all(self.board[i][i] == player for i in range(3)):
-            return True
-        # 檢查副對角線
-        if all(self.board[i][2 - i] == player for i in range(3)):
+        if self.board[row][col] == ' ':
+            self.board[row][col] = player
             return True
         return False
 
-    def is_board_full(self) -> bool:
+    def undo_move(self, row: int, col: int) -> None:
         """
-        檢查棋盤是否已滿。
+        撤銷在指定位置的落子，將該位置清空。
+
+        Args:
+            row (int): 撤銷的行索引。
+            col (int): 撤銷的列索引。
+        """
+        if 0 <= row < 3 and 0 <= col < 3:
+            self.board[row][col] = ' '
+
+    def check_winner(self) -> Optional[str]:
+        """
+        檢查當前遊戲板是否有玩家獲勝。
 
         Returns:
-            bool: 如果棋盤所有格子都已被佔用則返回 True，否則返回 False。
+            Optional[str]: 如果 'X' 獲勝則返回 'X'，'O' 獲勝則返回 'O'，否則返回 None。
+        """
+        # 檢查行
+        for row in self.board:
+            if row[0] != ' ' and row[0] == row[1] == row[2]:
+                return row[0]
+
+        # 檢查列
+        for col_idx in range(3):
+            if self.board[0][col_idx] != ' ' and \
+               self.board[0][col_idx] == self.board[1][col_idx] == self.board[2][col_idx]:
+                return self.board[0][col_idx]
+
+        # 檢查對角線
+        if self.board[0][0] != ' ' and self.board[0][0] == self.board[1][1] == self.board[2][2]:
+            return self.board[0][0]
+        if self.board[0][2] != ' ' and self.board[0][2] == self.board[1][1] == self.board[2][0]:
+            return self.board[0][2]
+
+        return None
+
+    def is_board_full(self) -> bool:
+        """
+        檢查遊戲板是否已滿。
+
+        Returns:
+            bool: 如果遊戲板已滿則返回 True，否則返回 False。
         """
         for row in self.board:
-            if '' in row:
+            if ' ' in row:
                 return False
         return True
 
-    def is_draw(self) -> bool:
+    def get_empty_cells(self) -> List[Tuple[int, int]]:
         """
-        判斷當前遊戲是否為和局。
+        獲取所有空閒的單元格座標。
 
         Returns:
-            bool: 如果棋盤已滿且無人獲勝則返回 True，否則返回 False。
+            List[Tuple[int, int]]: 一個包含 (row, col) 元組的列表，表示所有空閒的單元格。
         """
-        return self.is_board_full() and not self._check_winner()
+        empty_cells = []
+        for r in range(3):
+            for c in range(3):
+                if self.board[r][c] == ' ':
+                    empty_cells.append((r, c))
+        return empty_cells
 
-    def reset_game(self) -> None:
+    def _evaluate(self, ai_player: str, human_player: str) -> int:
         """
-        重置遊戲到初始狀態。
-        清空棋盤，將當前玩家設為 'X'，並清除勝者狀態。
-        """
-        self.board = [['' for _ in range(3)] for _ in range(3)]
-        self.current_player = 'X'
-        self.winner = None
+        評估當前遊戲板狀態的得分。
 
-    def _switch_player(self) -> None:
+        Args:
+            ai_player (str): 電腦玩家的標誌 ('X' 或 'O')。
+            human_player (str): 人類玩家的標誌 ('X' 或 'O')。
+
+        Returns:
+            int: 如果 AI 獲勝返回 10，人類獲勝返回 -10，平手返回 0。
         """
-        切換當前玩家。
+        winner = self.check_winner()
+        if winner == ai_player:
+            return 10
+        elif winner == human_player:
+            return -10
+        return 0
+
+    def _minimax(self, board: List[List[str]], depth: int, is_maximizing_player: bool, ai_player: str, human_player: str) -> int:
         """
-        self.current_player = 'O' if self.current_player == 'X' else 'X'
+        Minimax 演算法的遞迴實現，用於計算最佳移動的得分。
+
+        Args:
+            board (List[List[str]]): 當前的遊戲板狀態。
+            depth (int): 當前遞迴的深度。
+            is_maximizing_player (bool): 如果為 True，表示當前是 AI 玩家在尋求最大化得分；
+                                         如果為 False，表示是人類玩家在尋求最小化得分。
+            ai_player (str): 電腦玩家的標誌 ('X' 或 'O')。
+            human_player (str): 人類玩家的標誌 ('X' 或 'O')。
+
+        Returns:
+            int: 當前遊戲狀態的最佳得分。
+        """
+        score = self._evaluate(ai_player, human_player)
+
+        # 終止條件：遊戲結束或達到最大深度 (這裡不限制深度，因為棋盤小)
+        if score == 10 or score == -10:
+            return score
+        if self.is_board_full():
+            return 0
+
+        if is_maximizing_player:
+            best_score = -float('inf')
+            for r, c in self.get_empty_cells():
+                self.board[r][c] = ai_player
+                best_score = max(best_score, self._minimax(self.board, depth + 1, False, ai_player, human_player))
+                self.board[r][c] = ' '  # 撤銷移動
+            return best_score
+        else:
+            best_score = float('inf')
+            for r, c in self.get_empty_cells():
+                self.board[r][c] = human_player
+                best_score = min(best_score, self._minimax(self.board, depth + 1, True, ai_player, human_player))
+                self.board[r][c] = ' '  # 撤銷移動
+            return best_score
+
+    def get_best_move(self, ai_player: str) -> Tuple[int, int]:
+        """
+        使用 Minimax 演算法計算電腦玩家的最佳移動。
+
+        Args:
+            ai_player (str): 電腦玩家的標誌 ('X' 或 'O')。
+
+        Returns:
+            Tuple[int, int]: 最佳移動的 (row, col) 座標。
+
+        Raises:
+            ValueError: 如果遊戲板已滿，無法進行移動。
+        """
+        if self.is_board_full():
+            raise ValueError("遊戲板已滿，無法計算最佳移動。")
+
+        human_player = 'X' if ai_player == 'O' else 'O'
+        best_score = -float('inf')
+        best_move = (-1, -1)
+
+        for r, c in self.get_empty_cells():
+            self.board[r][c] = ai_player
+            score = self._minimax(self.board, 0, False, ai_player, human_player)
+            self.board[r][c] = ' '  # 撤銷移動
+
+            if score > best_score:
+                best_score = score
+                best_move = (r, c)
+
+        return best_move
+

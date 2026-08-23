@@ -1,137 +1,143 @@
 import pytest
-from src.tic_tac_toe import TicTacToeGame
+from src.tic_tac_toe import TicTacToe
 
-class TestTicTacToeGame:
+@pytest.fixture
+def game() -> TicTacToe:
     """
-    測試 TicTacToeGame 類別的功能。
+    為每個測試提供一個新的 TicTacToe 實例。
+
+    Returns:
+        TicTacToe: 一個新的 TicTacToe 遊戲實例。
     """
+    return TicTacToe()
 
-    @pytest.fixture
-    def game(self) -> TicTacToeGame:
-        """
-        提供一個新的 TicTacToeGame 實例供每個測試使用。
+def test_get_best_move_win_game(game: TicTacToe) -> None:
+    """
+    測試電腦玩家 (O) 是否能在有機會時主動完成三連線獲勝。
 
-        Returns:
-            TicTacToeGame: 新的井字遊戲實例。
-        """
-        return TicTacToeGame()
+    Args:
+        game (TicTacToe): 遊戲實例。
+    """
+    # 設置一個讓 'O' 可以立即獲勝的局面
+    game.board = [
+        ['X', 'O', ' '],
+        ['X', 'O', ' '],
+        [' ', ' ', ' ']
+    ]
+    # 'O' 應該下在 (2, 1) 來獲勝
+    expected_move = (2, 1)
+    actual_move = game.get_best_move('O')
+    assert actual_move == expected_move
 
-    def test_initial_board_state(self, game: TicTacToeGame) -> None:
-        """
-        測試遊戲初始化時棋盤的初始狀態。
-        """
-        expected_board = [['', '', ''], ['', '', ''], ['', '', '']]
-        assert game.board == expected_board
-        assert game.current_player == 'X'
-        assert game.winner is None
+    game.board = [
+        ['O', 'O', ' '],
+        ['X', 'X', ' '],
+        [' ', ' ', ' ']
+    ]
+    # 'O' 應該下在 (0, 2) 來獲勝
+    expected_move = (0, 2)
+    actual_move = game.get_best_move('O')
+    assert actual_move == expected_move
 
-    def test_make_valid_move(self, game: TicTacToeGame) -> None:
-        """
-        測試玩家進行有效落子。
-        """
-        assert game.make_move(0, 0) is True
-        assert game.board[0][0] == 'X'
-        assert game.current_player == 'O' # 落子成功後應切換玩家
-        assert game.winner is None
+def test_get_best_move_block_opponent(game: TicTacToe) -> None:
+    """
+    測試電腦玩家 (O) 是否能成功阻擋玩家 (X) 即將連成的三連線。
 
-    def test_make_invalid_move_out_of_bounds(self, game: TicTacToeGame) -> None:
-        """
-        測試玩家嘗試在棋盤範圍外落子時是否拋出 ValueError。
-        """
-        with pytest.raises(ValueError, match="Row and column must be between 0 and 2."):
-            game.make_move(3, 0)
-        with pytest.raises(ValueError, match="Row and column must be between 0 and 2."):
-            game.make_move(0, 3)
-        with pytest.raises(ValueError, match="Row and column must be between 0 and 2."):
-            game.make_move(-1, 0)
+    Args:
+        game (TicTacToe): 遊戲實例。
+    """
+    # 設置一個讓 'X' 可以立即獲勝的局面，'O' 必須阻擋
+    game.board = [
+        ['X', 'X', ' '],
+        ['O', ' ', ' '],
+        [' ', ' ', ' ']
+    ]
+    # 'O' 應該下在 (0, 2) 來阻擋 'X'
+    expected_move = (0, 2)
+    actual_move = game.get_best_move('O')
+    assert actual_move == expected_move
 
-    def test_make_invalid_move_on_occupied_cell(self, game: TicTacToeGame) -> None:
-        """
-        測試玩家嘗試在已被佔用的格子落子時是否返回 False。
-        """
-        game.make_move(0, 0) # X 進行落子
-        assert game.board[0][0] == 'X'
-        assert game.current_player == 'O'
-        assert game.make_move(0, 0) is False # O 嘗試在已被佔用的格子落子
-        assert game.board[0][0] == 'X' # 棋盤狀態不應改變
-        assert game.current_player == 'O' # 玩家不應切換
+    game.board = [
+        ['X', 'O', ' '],
+        [' ', 'X', ' '],
+        [' ', ' ', ' ']
+    ]
+    # 'O' 應該下在 (2, 2) 來阻擋 'X' (對角線)
+    expected_move = (2, 2)
+    actual_move = game.get_best_move('O')
+    assert actual_move == expected_move
 
-    def test_check_winner_row(self, game: TicTacToeGame) -> None:
-        """
-        測試橫向連線勝利的情況。
-        """
-        game.make_move(0, 0) # X
-        game.make_move(1, 0) # O
-        game.make_move(0, 1) # X
-        game.make_move(1, 1) # O
-        game.make_move(0, 2) # X 獲勝
-        assert game.winner == 'X'
-        assert game.is_board_full() is False
-        assert game.is_draw() is False
+def test_get_best_move_optimal_start(game: TicTacToe) -> None:
+    """
+    測試電腦玩家 (O) 在開局時是否選擇最佳位置 (例如中心或角落)。
 
-    def test_check_winner_column(self, game: TicTacToeGame) -> None:
-        """
-        測試縱向連線勝利的情況。
-        """
-        game.make_move(0, 0) # X
-        game.make_move(0, 1) # O
-        game.make_move(1, 0) # X
-        game.make_move(1, 1) # O
-        game.make_move(2, 0) # X 獲勝
-        assert game.winner == 'X'
+    Args:
+        game (TicTacToe): 遊戲實例。
+    """
+    # 假設 'X' 先手下在 (0,0)
+    game.board = [
+        ['X', ' ', ' '],
+        [' ', ' ', ' '],
+        [' ', ' ', ' ']
+    ]
+    # 'O' 的最佳第一步通常是中心 (1,1)
+    expected_move = (1, 1)
+    actual_move = game.get_best_move('O')
+    assert actual_move == expected_move
 
-    def test_check_winner_diagonal_top_left_to_bottom_right(self, game: TicTacToeGame) -> None:
-        """
-        測試主對角線連線勝利的情況。
-        """
-        game.make_move(0, 0) # X
-        game.make_move(0, 1) # O
-        game.make_move(1, 1) # X
-        game.make_move(0, 2) # O
-        game.make_move(2, 2) # X 獲勝
-        assert game.winner == 'X'
+    game.reset_game()
+    # 假設 'X' 先手下在 (1,1) 中心
+    game.board = [
+        [' ', ' ', ' '],
+        [' ', 'X', ' '],
+        [' ', ' ', ' ']
+    ]
+    # 'O' 的最佳第一步通常是角落 (0,0) 或其他角落
+    # Minimax 會找到一個能導致平局或獲勝的策略
+    actual_move = game.get_best_move('O')
+    assert actual_move in [(0, 0), (0, 2), (2, 0), (2, 2)]
 
-    def test_check_winner_diagonal_top_right_to_bottom_left(self, game: TicTacToeGame) -> None:
-        """
-        測試副對角線連線勝利的情況。
-        """
-        game.make_move(0, 2) # X
-        game.make_move(0, 0) # O
-        game.make_move(1, 1) # X
-        game.make_move(0, 1) # O
-        game.make_move(2, 0) # X 獲勝
-        assert game.winner == 'X'
+def test_get_best_move_draw_scenario(game: TicTacToe) -> None:
+    """
+    測試電腦玩家 (O) 在無法獲勝或阻擋時，是否能做出導致平局的最佳移動。
 
-    def test_is_board_full_and_draw(self, game: TicTacToeGame) -> None:
-        """
-        測試棋盤滿且無人獲勝的和局情況。
-        模擬一個和局的棋盤狀態：
-        X O X
-        O O X
-        X X O
-        """
-        game.make_move(0, 0) # X
-        game.make_move(0, 1) # O
-        game.make_move(0, 2) # X
-        game.make_move(1, 1) # O
-        game.make_move(2, 1) # X
-        game.make_move(1, 0) # O
-        game.make_move(2, 0) # X
-        game.make_move(2, 2) # O
-        game.make_move(1, 2) # X (最後一步，棋盤滿，無人獲勝)
+    Args:
+        game (TicTacToe): 遊戲實例。
+    """
+    # 設置一個局面，如果 'O' 走錯會輸，走對會平局
+    game.board = [
+        ['X', 'O', 'X'],
+        ['O', 'X', ' '],
+        ['O', ' ', ' ']
+    ]
+    # 在這個局面下，'X' 的下一手在 (1,2) 或 (2,1) 都能贏
+    # 'O' 必須下在 (1,2) 或 (2,1) 來阻擋，但這裡沒有直接阻擋
+    # 實際上，'O' 應該下在 (2,2) 來確保平局
+    expected_move = (2, 2)
+    actual_move = game.get_best_move('O')
+    assert actual_move == expected_move
 
-        assert game.is_board_full() is True
-        assert game.winner == 'Draw' # 遊戲邏輯應將 winner 設為 'Draw'
-        assert game.is_draw() is True # 顯式檢查 is_draw 方法
+    game.board = [
+        ['X', 'O', 'X'],
+        ['O', 'X', 'O'],
+        [' ', ' ', 'X']
+    ]
+    # 'O' 應該下在 (2,1) 來確保平局
+    expected_move = (2, 1)
+    actual_move = game.get_best_move('O')
+    assert actual_move == expected_move
 
-    def test_reset_game(self, game: TicTacToeGame) -> None:
-        """
-        測試遊戲重置功能。
-        """
-        game.make_move(0, 0)
-        game.make_move(0, 1)
-        game.reset_game()
-        expected_board = [['', '', ''], ['', '', ''], ['', '', '']]
-        assert game.board == expected_board
-        assert game.current_player == 'X'
-        assert game.winner is None
+def test_get_best_move_board_full_raises_error(game: TicTacToe) -> None:
+    """
+    測試當遊戲板已滿時，呼叫 get_best_move 是否會拋出 ValueError。
+
+    Args:
+        game (TicTacToe): 遊戲實例。
+    """
+    game.board = [
+        ['X', 'O', 'X'],
+        ['O', 'X', 'O'],
+        ['O', 'X', 'O']
+    ]
+    with pytest.raises(ValueError, match="遊戲板已滿，無法計算最佳移動。"):
+        game.get_best_move('O')
